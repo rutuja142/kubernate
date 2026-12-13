@@ -8,13 +8,13 @@ terraform {
     }
     random = {
       source  = "hashicorp/random"
-      version = "~> 3.0"
+      version = "~> 3.6"
     }
   }
 }
 
 provider "aws" {
-  region = var.aws_region
+  region = "ap-southeast-2"
 }
 
 resource "random_id" "bucket_suffix" {
@@ -22,11 +22,14 @@ resource "random_id" "bucket_suffix" {
 }
 
 resource "aws_s3_bucket" "artifacts" {
-  bucket = "${var.bucket_prefix}-${random_id.bucket_suffix.hex}"
+  bucket = "rutuja-jenkins-artifacts-${random_id.bucket_suffix.hex}"
 
   tags = {
-    Project = "Jenkins-Terraform-CICD"
-    Owner   = "Rutuja Waghchoure"
+    Name        = "Rutuja Jenkins Artifacts"
+    Project     = "Jenkins CI-CD with Terraform on AWS"
+    Owner       = "Rutuja Waghchoure"
+    PRN         = "202301070180"
+    Environment = "Learning"
   }
 }
 
@@ -38,10 +41,12 @@ resource "aws_s3_bucket_versioning" "artifacts" {
   }
 }
 
-resource "aws_s3_bucket_public_access_block" "artifacts" {
-  bucket                  = aws_s3_bucket.artifacts.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
+output "s3_bucket_name" {
+  description = "Unique S3 bucket created for Jenkins project artifacts"
+  value       = aws_s3_bucket.artifacts.bucket
+}
+
+output "aws_region" {
+  description = "AWS region used by this configuration"
+  value       = "ap-southeast-2"
 }
