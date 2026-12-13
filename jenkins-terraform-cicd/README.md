@@ -1,85 +1,94 @@
 # Automated Web Application Deployment using Jenkins CI/CD and Terraform on AWS
 
 **Student:** Rutuja Waghchoure  
-**PRN:** 202301070180  
-**Programme:** B.Tech – Electronics & Telecommunication Engineering
+**PRN:** 202301070180
 
-This project contains:
-- A static HTML web page served by Nginx.
-- A Jenkins Declarative Pipeline with Checkout, Build, Test and Deploy stages.
-- Terraform configuration to create an Amazon S3 bucket and enable bucket versioning.
-
-> Important: The repository contains implementation files and instructions. It does not claim that an AWS deployment has already been run. Add your own Jenkins, EC2, Terraform and browser screenshots after completing the steps.
+This mini-project demonstrates a static HTML application deployed to Nginx on an Ubuntu EC2 instance through a Jenkins Declarative Pipeline, with Terraform separately provisioning an Amazon S3 bucket and enabling versioning.
 
 ## Repository structure
 
 ```
-jenkins-terraform-cicd/
+jenkins-terraform-mini-project/
 ├── index.html
 ├── Jenkinsfile
 ├── terraform/
-│   ├── main.tf
-│   ├── variables.tf
-│   └── outputs.tf
-└── .gitignore
+│   └── main.tf
+└── README.md
 ```
 
-## 1. EC2 prerequisites
+## Jenkins job: WebApp-CI-CD
 
-Launch an Ubuntu EC2 instance. Install Java compatible with your Jenkins release, Jenkins, Git, and Nginx. Start and enable Jenkins and Nginx. Configure security-group inbound rules carefully:
-- SSH (22): restrict to your trusted IP.
-- Jenkins (8080): restrict to your trusted IP or access through a secure proxy/VPN.
-- HTTP (80): allow only if you want the website publicly reachable.
+Create a Jenkins **Pipeline** job named `WebApp-CI-CD`. Configure Pipeline script from SCM, choose Git, enter this repository URL, and set the script path to `jenkins-terraform-cicd/Jenkinsfile`.
 
-Install Terraform on the instance or on the machine where you will run the Terraform commands.
+The pipeline has four stages:
+1. **Checkout** – `checkout scm` retrieves the source.
+2. **Build** – verifies `index.html`, creates `build/`, and copies the page.
+3. **Test** – verifies the output file is non-empty and contains `Automated Deployment Successful!`.
+4. **Deploy** – installs the page at `/var/www/html/index.html` and reloads Nginx.
 
-## 2. Jenkins configuration
+The Jenkins agent must be on the EC2 host that serves Nginx, or the Deploy stage must be adapted for remote deployment. Give the Jenkins agent only the required permission to install the file and reload Nginx; do not grant unrestricted sudo access.
 
-1. Push this folder to GitHub.
-2. In Jenkins, create a Pipeline job.
-3. Configure Pipeline from SCM and select Git.
-4. Enter your repository URL and the path to this folder's Jenkinsfile, or create the job with this folder as the repository root.
-5. Ensure the Jenkins agent can run the Nginx deployment commands.
+## EC2 preparation
 
-For a simple single-instance lab, the Jenkins agent user must have permission to write to `/var/www/html` and reload Nginx. Prefer a narrowly scoped sudoers rule for the required commands rather than granting unrestricted root access. Adapt the Deploy stage if Jenkins runs on a separate machine.
+Use an Ubuntu EC2 instance and install Jenkins, a compatible Java runtime, Git and Nginx. Start and enable Jenkins and Nginx. Configure security-group inbound rules:
+- SSH (22): your trusted IP only.
+- Jenkins (8080): restrict to your trusted IP/VPN.
+- HTTP (80): open only if the website should be publicly reachable.
 
-## 3. Run the pipeline
+After a successful Jenkins build, browse to `http://YOUR_EC2_PUBLIC_IPV4/`.
 
-Trigger **Build Now** and inspect the Console Output. The pipeline:
-- Checks out the repository.
-- Confirms `index.html` exists.
-- Copies it into a build directory.
-- Checks that the expected success text is present.
-- Copies the page to the Nginx web root and reloads Nginx.
+## Terraform: S3 bucket and versioning
 
-Open `http://YOUR_EC2_PUBLIC_IPV4/` only after the pipeline succeeds and the EC2 security group allows HTTP.
+Terraform configuration is in `terraform/main.tf`. It uses AWS region **ap-southeast-2 (Asia Pacific – Sydney)** and the Random provider to generate a unique suffix for the bucket name. It creates an S3 bucket and enables bucket versioning.
 
-## 4. Provision S3 with Terraform
-
-From the `terraform` directory:
+Run from the terraform directory:
 
 ```bash
 terraform init
-terraform fmt -check
+terraform fmt
 terraform validate
 terraform plan
 terraform apply
 ```
 
-Review the plan before approving the apply. The AWS provider uses the region supplied by the `aws_region` variable (default: `ap-south-1`). Terraform creates a uniquely named bucket and enables versioning.
+Review the plan before approving. Do not copy the example bucket name from another student's report: Terraform generates a unique name for your deployment. The configuration keeps the bucket private.
 
-To remove lab resources when finished:
+To remove lab resources after verification:
 
 ```bash
 terraform destroy
 ```
 
-Review the destroy plan carefully before confirming.
+Review the destroy plan before confirming.
 
-## Security notes
+## Results and evidence to capture
 
-- Never commit AWS access keys, passwords, private keys, or Terraform state.
-- Prefer an EC2 IAM role with only the permissions Terraform needs.
-- Keep the S3 bucket private; this configuration does not enable public access.
-- Do not expose Jenkins publicly without appropriate access controls.
-- Add screenshots from your own account before presenting this as a completed deployment.
+After you personally run the project, capture:
+1. AWS EC2 instance details.
+2. Jenkins dashboard and the `WebApp-CI-CD` job.
+3. Jenkins Pipeline Stage View.
+4. Console Output showing the final `Finished: SUCCESS`.
+5. The deployed page in a browser using your EC2 public IPv4.
+6. Terraform init/validate/plan/apply output.
+7. GitHub repository file list.
+8. S3 bucket properties showing versioning enabled.
+9. Jenkins built-in node/agent status.
+
+**Do not claim a successful build, public website, created S3 bucket, or screenshots until you have run and verified them in your own AWS/Jenkins account.**
+
+## Conclusion
+
+The project is designed to demonstrate source checkout, build preparation, validation and Nginx deployment through Jenkins, alongside independent S3 infrastructure provisioning and versioning through Terraform.
+
+## Future scope
+
+- Configure a GitHub webhook to trigger builds on code changes.
+- Add automated tests and code-quality checks.
+- Use a dedicated Jenkins agent instead of the built-in node.
+- Apply least-privilege IAM permissions.
+- Store Terraform state remotely with locking.
+- Extend the pipeline to build and deploy a container image.
+
+**Project owner:** Rutuja Waghchoure  
+**PRN:** 202301070180  
+**AWS region configured:** ap-southeast-2 (Sydney)
