@@ -1,0 +1,56 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh '''
+                    test -f index.html
+                    rm -rf build
+                    mkdir -p build
+                    cp index.html build/index.html
+                '''
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh '''
+                    test -s build/index.html
+                    grep -q "Automated Deployment Successful!" build/index.html
+                '''
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                // The Jenkins agent must be configured with least-privilege
+                // permission to update the Nginx web root and reload Nginx.
+                sh '''
+                    sudo install -m 0644 build/index.html /var/www/html/index.html
+                    sudo systemctl reload nginx
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Application deployed successfully!'
+        }
+        failure {
+            echo 'Pipeline failed. Review the Console Output.'
+        }
+    }
+}
